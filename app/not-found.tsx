@@ -1,0 +1,3 @@
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+export default function NotFound(){return <div className="not-found"><span className="eyebrow">404 · Page not found</span><h1>This page isn’t on the service schedule.</h1><p>The link may be outdated, or the page may have moved.</p><Link className="btn" href="/"><ArrowLeft size={16}/> Return to home</Link><style>{`.not-found{min-height:55vh;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:28px;text-align:center}.not-found h1{max-width:640px;margin:14px 0;color:var(--navy);font-size:clamp(2rem,5vw,3.4rem);letter-spacing:-.05em;line-height:1.05}.not-found p{margin:0 0 20px;color:var(--muted)}`}</style></div>}

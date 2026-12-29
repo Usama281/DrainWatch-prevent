@@ -1,0 +1,15 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { ArrowLeft, Download, Inbox } from "lucide-react";
+import { InquiryManagement, type ManagedInquiry } from "@/components/inquiry-management";
+import { createSupabaseServerClient, isSupabaseConfigured } from "@/lib/supabase/server";
+export const metadata:Metadata={title:"Inquiry pipeline"};
+const roles=["super_admin","admin","sales_manager","operations_manager"];
+export default async function InquiriesPage(){
+ if(!isSupabaseConfigured())return <div className="inquiries-page"><h1>Inquiry pipeline</h1><p>Configure Supabase and apply the database migration to load stored inquiries.</p><style>{`.inquiries-page{max-width:900px;margin:60px auto;padding:30px;border:1px solid var(--line);background:white}.inquiries-page h1{color:var(--navy)}`}</style></div>;
+ const supabase=await createSupabaseServerClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/admin/login");
+ const {data:profile}=await supabase.from("profiles").select("role,is_active").eq("id",user.id).maybeSingle();if(!profile?.is_active||!roles.includes(profile.role))redirect("/admin");
+ const {data,error}=await supabase.from("inquiries").select("id,inquiry_number,contact_name,organization_name,email,phone,property_type,property_location,service_type,status,created_at,follow_up_at").order("created_at",{ascending:false}).limit(500);
+ return <div className="admin-wrap"><div className="inquiries-admin"><header><div><Link href="/admin"><ArrowLeft size={15}/> Back to overview</Link><h1><Inbox size={24}/> Inquiry pipeline</h1><p>Search incoming requests, update their stage and set follow-up reminders.</p></div><Link className="export-button" href="/api/admin/inquiries.csv"><Download size={15}/> Export CSV</Link></header>{error&&<div className="inquiry-db-error">Could not load inquiry records. Check the migration and database policies.</div>}<InquiryManagement inquiries={(data||[]) as ManagedInquiry[]}/><div className="inquiry-privacy-note">Inquiry records contain business contact information. Export only when necessary and store downloaded files securely.</div></div><style>{`.inquiries-admin{max-width:1350px;margin:0 auto;padding:38px clamp(16px,4vw,52px)}.inquiries-admin>header{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:28px}.inquiries-admin>header>div>a{display:inline-flex;align-items:center;gap:5px;color:#71828b;font-size:.75rem}.inquiries-admin h1{display:flex;align-items:center;gap:10px;margin:16px 0 4px;color:var(--navy);font-size:1.8rem;letter-spacing:-.04em}.inquiries-admin h1 svg{color:var(--teal)}.inquiries-admin header p{margin:0;color:var(--muted);font-size:.82rem}.inquiry-db-error{margin:0 0 15px;padding:12px;background:#fff1ef;color:#a33229;font-size:.83rem}.inquiry-privacy-note{margin-top:14px;color:#859198;font-size:.67rem}@media(max-width:600px){.inquiries-admin>header{align-items:flex-start;flex-direction:column}}`}</style></div>;
+}
